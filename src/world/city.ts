@@ -139,7 +139,7 @@ class Flock {
   constructor(n: number) {
     this.n = n
     const r = rand(11)
-    this.p = new Float32Array(n * 3).map((_, i) => (i % 3 === 1 ? 62 + r() * 22 : (i % 3 === 0 ? -120 : 30) + (r() - 0.5) * 120))
+    this.p = new Float32Array(n * 3).map((_, i) => (i % 3 === 1 ? 108 + r() * 16 : (i % 3 === 0 ? -350 : 60) + (r() - 0.5) * 60))
     this.v = new Float32Array(n * 3).map((_, i) => (i % 3 === 1 ? 0 : (r() - 0.5) * 14))
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.55, 0, 0, -0.6, -1.35, 0, -0.25, 0, 0, 0.55, 1.35, 0, -0.25, 0, 0, -0.6], 3))
@@ -156,7 +156,8 @@ class Flock {
   }
   update(dt: number, t: number) {
     const { p, v, n, o } = this
-    const cx = -150 + Math.sin(t * 0.11) * 110, cz = 40 + Math.cos(t * 0.083) * 90, cy = 72 + Math.sin(t * 0.17) * 12
+    // in the open sky ahead of the arrival shot, a hundred-odd metres out
+    const cx = -354 + Math.sin(t * 0.21) * 34, cz = 60 + Math.cos(t * 0.16) * 30, cy = 116 + Math.sin(t * 0.27) * 7
     for (let i = 0; i < n; i++) {
       const a = i * 3
       let sx = 0, sy = 0, sz = 0, ax = 0, ay = 0, az = 0, gx = 0, gy = 0, gz = 0, c = 0
