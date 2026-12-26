@@ -1,67 +1,71 @@
-# Obélix — French Restaurant Landing Page
+# Obélix
 
-A modern, immersive landing page for **Obélix**, a contemporary French restaurant in Chicago's River North neighborhood.
+A scroll-driven 3D website for Obélix, the French restaurant at 700 N Sedgwick St, Chicago.
 
-## Live Site
+**Live:** https://civitech-global.github.io/Obelix-landing-page/
 
-> Deployed via GitHub Pages: `https://<your-username>.github.io/Obelix-landing-page/`
+One continuous world: the page opens over the Chicago River at golden hour, flies down Sedgwick Street, goes in through the dining-room windows, sits at a table, lifts the roof off for private events and leaves at night. The neighbourhood is built from real OpenStreetMap footprints, and the room follows the real one: checkerboard floor, tufted banquettes, steel-grid windows, lace café curtains.
 
-## About
-
-This project reimagines the original Obélix Squarespace site with:
-
-- **Editorial luxury aesthetic** — burgundy, cream, gold, and charcoal palette
-- **Advanced animations** — GSAP ScrollTrigger, parallax, image mask reveals, magnetic buttons, smooth Lenis scroll
-- **Mobile-first responsive design** — optimized for the 60–80% of restaurant traffic that comes from mobile
-- **Conversion-focused UX** — prominent OpenTable reservations, menus, private events, and contact info
-- **SEO & accessibility** — semantic HTML, meta tags, focus states, reduced-motion support
-
-## Tech Stack
-
-- [Vite](https://vitejs.dev/) + [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [GSAP](https://greensock.com/gsap/) + [ScrollTrigger](https://greensock.com/scrolltrigger/)
-- [Lenis](https://lenis.studiofreight.com/) smooth scroll
-- [Lucide React](https://lucide.dev/) icons
-
-## Sections
-
-1. **Hero** — full-screen crossfading imagery with call-to-action
-2. **Our Story** — Poilevey family legacy and chef pedigree
-3. **The Experience** — signature dishes and dining highlights
-4. **Menus** — interactive tabs with sample dishes and PDF links
-5. **Private Events** — full buyouts and large parties
-6. **Reservations** — hours, address, phone, and embedded map
-7. **Footer** — links, social, and contact
-
-## Development
+## Run it
 
 ```bash
-# Install dependencies
 npm install
-
-# Start dev server
 npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
+npm run build     # type-check and production build
+npm run lint
 ```
 
-## GitHub Pages Deployment
+Every push to `main` lints, builds and publishes to GitHub Pages (`.github/workflows/deploy.yml`).
 
-1. Push this repository to GitHub.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, select **GitHub Actions**.
-4. Use the included workflow (`.github/workflows/deploy.yml`) to build and deploy automatically on every push to `main`.
+## Change things
 
-## Assets
+| What | Where |
+| --- | --- |
+| Colours, page and 3D together | `src/palettes.ts`. Set `DEFAULT_PALETTE`; preview with `?palette=celadon`, `sellier`, `clicquot` or `maxim` |
+| Menus and prices | `src/content/menus.ts` |
+| Hours, links, featured dishes | `src/content/site.ts` |
+| Page copy | `src/App.tsx` |
+| Camera path, time of day, focus | `src/world/shots.ts` |
 
-Food and interior photography sourced from the owner's downloaded Google Maps image collection, used for demonstration purposes.
+The palettes are inspired by the recognisable colours of Ladurée, Hermès, Veuve Clicquot and Maxim's. They are not official specifications.
+
+## Where each effect lives
+
+| Effect | File |
+| --- | --- |
+| Displacement mapping | linen creases in `room.ts`, river surface in `city.ts`, photo transitions in `PlateViewer.tsx` |
+| Fractals | branching trees in `city.ts`; fractal noise in marble, clouds, smoke and photo masks |
+| Alpha masking | lace curtains, leaves, photo reveals |
+| Procedural textures | marble, brick, lacquer, leather, linen, wood, concrete (no image textures) |
+| Soft shadows, ambient occlusion | `engine.ts` (VSM), `post.ts`, plus AO baked in Blender |
+| Planar reflection | dining-room floor and river, `engine.ts` |
+| Flow map | river current solved from the real banks by `scripts/build-city.mjs`; pointer flow in `PlateViewer.tsx` |
+| Particles | dust lit only inside the light shafts, traffic and street lamps |
+| Volumetric light, haze | `post.ts` |
+| Emissive and bloom, lit windows | `city.ts`, `post.ts` |
+| Edge wear | convexity baked in Blender, plus shader wear on steel and lacquer |
+| Instancing | tables, chairs, tableware, bottles, mullions, trees |
+| Smoke | steam under the cloche, rooftop plumes |
+| Flocking | birds over the river, `city.ts` |
+| Depth of field | table scenes, `post.ts` |
+| Golden hour | sky, sun and grade; time of day is a field on every shot |
+| Subsurface scattering | approximated for candle wax, curtains, leaves and macarons |
+
+## Rebuild the assets
+
+```bash
+npm run assets:city      # OpenStreetMap -> public/data
+npm run assets:photos    # assets/photos -> public/photos
+blender -b -P scripts/blender_props.py -- public/models/props.glb
+blender -b -P scripts/blender_cloth.py -- public/models/cloth.glb
+```
+
+## Behaviour
+
+- Render resolution drops automatically when a device cannot hold a smooth frame rate; phones get a lighter pipeline.
+- `prefers-reduced-motion` turns off smooth scrolling, camera sway and transitions.
+- Without WebGL the full page still works over a still image.
 
 ## Credits
 
-- Design & development: AI-assisted rebuild for Obélix Chicago
-- Original content: [obelixchicago.com](https://www.obelixchicago.com/)
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Menus transcribed from the restaurant's published PDFs. Type: Imbue and Jost (SIL OFL).

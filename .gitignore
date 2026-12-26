@@ -33,10 +33,9 @@ assets-temp
 !package.json
 !package-lock.json
 !tsconfig.json
-!tsconfig.node.json
 !eslint.config.js
-!tailwind.config.js
-!postcss.config.js
+!public/data/*.json
+!scripts/*.py
 
 # TypeScript build info
 *.tsbuildinfo

@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" fill="#722f37"/>
-  <text x="50" y="65" font-family="Georgia, serif" font-size="55" font-weight="bold" fill="#f7f3e8" text-anchor="middle">O</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M10 2h44a8 8 0 0 0 8 8v44a8 8 0 0 0-8 8H10a8 8 0 0 0-8-8V10a8 8 0 0 0 8-8Z" fill="#1d3b31"/><path fill="#b4d3c0" fill-rule="evenodd" d="M32 13c9 0 13 9 13 19s-4 19-13 19-13-9-13-19 4-19 13-19Zm0 2c-5 0-6 8-6 17s1 17 6 17 6-8 6-17-1-17-6-17Z"/></svg>
