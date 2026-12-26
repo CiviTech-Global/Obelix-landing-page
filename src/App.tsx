@@ -1,11 +1,9 @@
 import Lenis from 'lenis'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import * as THREE from 'three'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { MENUS } from './content/menus'
 import { DISHES, HOURS, LINKS, chicagoNow, clock, status } from './content/site'
 import { activePalette } from './palettes'
-import { PlateViewer } from './ui/PlateViewer'
-import { World } from './world/engine'
+import type { World } from './world/engine'
 import type { Layout } from './world/room'
 
 const NAV = [['The house', '#house'], ['Menus', '#menus'], ['Private events', '#events'], ['Visit', '#visit']] as const
@@ -64,12 +62,15 @@ function Header() {
   )
 }
 
+// everything that needs three.js arrives after the page itself is on screen
+const PlateViewer = lazy(() => import('./ui/PlateViewer').then((m) => ({ default: m.PlateViewer })))
+
 function Dishes() {
   const [i, set] = useState(0)
   return (
     <section className="dishes" aria-labelledby="dishes-h">
       <div className="dishes-in">
-        <PlateViewer ids={DISH_IDS} active={i} alt={DISHES[i].name} />
+        <Suspense fallback={<div className="plate"><img src={`${import.meta.env.BASE_URL}photos/${DISHES[i].id}.webp`} alt={DISHES[i].name} loading="lazy" /></div>}><PlateViewer ids={DISH_IDS} active={i} alt={DISHES[i].name} /></Suspense>
         <div>
           <h2 id="dishes-h" data-r>Six from the kitchen</h2>
           <ul>
@@ -136,7 +137,7 @@ function Hours() {
 }
 
 export default function App() {
-  const canvas = useRef<HTMLCanvasElement>(null), labels = useRef<(HTMLSpanElement | null)[]>([]), world = useRef<World | null>(null)
+  const canvas = useRef<HTMLCanvasElement>(null), labels = useRef<(HTMLSpanElement | null)[]>([]), world = useRef<World | null>(null), wanted = useRef<Layout>('seated')
   const [p, setP] = useState(0), [ready, setReady] = useState(false), [lit, setLit] = useState(false), [plan, setPlan] = useState<Layout>('seated')
   const open = useMemo(() => status(), [])
   useReveal()
@@ -144,17 +145,21 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement
     const lenis = reduced ? null : new Lenis({ autoRaf: true, lerp: 0.09, anchors: true })
-    let w: World
+    let w: World | undefined, ro: ResizeObserver | undefined, gone = false
     const done = () => { root.dataset.ready = ''; setReady(true) }
-    try { w = new World(canvas.current!, activePalette(), reduced) } catch { root.dataset.flat = ''; done(); return () => lenis?.destroy() }
-    world.current = w
-    if (import.meta.env.DEV || location.search.includes('bench')) Object.assign(window, { world: w, lenis })
-    const ro = new ResizeObserver(() => w.measure())
-    w.load(setP).then(() => {
-      w.labels = PLACES.map((x, i) => ({ el: labels.current[i]!, at: new THREE.Vector3(...x.at) }))
-      w.measure(); w.start(); ro.observe(document.body); done()
-    }).catch((e) => { console.error(e); root.dataset.flat = ''; done() })
-    return () => { ro.disconnect(); w.dispose(); lenis?.destroy() }
+    const run = async () => {
+      const { World, Vector3 } = await import('./world/engine')
+      if (gone) return
+      const v = w = new World(canvas.current!, activePalette(), reduced)
+      if (import.meta.env.DEV || location.search.includes('bench')) Object.assign(window, { world: v, lenis })
+      await v.load(setP)
+      if (gone) return
+      v.labels = PLACES.map((x, i) => ({ el: labels.current[i]!, at: new Vector3(...x.at) }))
+      v.measure(); v.start(); ro = new ResizeObserver(() => v.measure()); ro.observe(document.body); done()
+      world.current = v; if (wanted.current !== 'seated') v.setLayout(wanted.current)
+    }
+    run().catch((e) => { console.error(e); if (!gone) { root.dataset.flat = ''; done() } })
+    return () => { gone = true; ro?.disconnect(); w?.dispose(); lenis?.destroy() }
   }, [])
 
   // the page is readable as soon as the type and the still are in; the live world fades in over the still when it is compiled
@@ -164,7 +169,7 @@ export default function App() {
     Promise.race([Promise.allSettled([still.decode(), document.fonts.load('300 100px "Imbue Variable"')]), cap]).then(() => setLit(true))
   }, [])
 
-  const choose = (l: Layout) => { setPlan(l); world.current?.setLayout(l) }
+  const choose = (l: Layout) => { setPlan(l); wanted.current = l; world.current?.setLayout(l) }
 
   return (
     <>

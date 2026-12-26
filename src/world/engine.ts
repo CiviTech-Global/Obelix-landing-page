@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+export { Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { Palette } from '../palettes'
 import { City, skyMaterial } from './city'
