@@ -137,7 +137,7 @@ function Hours() {
 
 export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null), labels = useRef<(HTMLSpanElement | null)[]>([]), world = useRef<World | null>(null)
-  const [p, setP] = useState(0), [ready, setReady] = useState(false), [plan, setPlan] = useState<Layout>('seated')
+  const [p, setP] = useState(0), [ready, setReady] = useState(false), [lit, setLit] = useState(false), [plan, setPlan] = useState<Layout>('seated')
   const open = useMemo(() => status(), [])
   useReveal()
 
@@ -157,18 +157,27 @@ export default function App() {
     return () => { ro.disconnect(); w.dispose(); lenis?.destroy() }
   }, [])
 
+  // the page is readable as soon as the type and the still are in; the live world fades in over the still when it is compiled
+  useEffect(() => {
+    const still = new Image(); still.src = `${import.meta.env.BASE_URL}poster.webp`
+    const cap = new Promise((r) => setTimeout(r, 2500))
+    Promise.race([Promise.allSettled([still.decode(), document.fonts.load('300 100px "Imbue Variable"')]), cap]).then(() => setLit(true))
+  }, [])
+
   const choose = (l: Layout) => { setPlan(l); world.current?.setLayout(l) }
 
   return (
     <>
       <a className="skip" href="#house">Skip to content</a>
+      <img className="still" src={`${import.meta.env.BASE_URL}poster.webp`} alt="" data-gone={(ready && !('flat' in document.documentElement.dataset)) || undefined} />
       <canvas ref={canvas} className="world" aria-hidden="true" />
       <div className="labels" aria-hidden="true">{PLACES.map((x, i) => <span key={x.name} ref={(el) => { labels.current[i] = el }}><i className={x.main ? 'main' : ''}>{x.name}</i></span>)}</div>
-      <div className="curtain" data-open={ready || undefined} role="status" aria-label={ready ? undefined : 'Loading'}><span className="mark">Obélix</span><b style={{ transform: `scaleX(${p})` }} /></div>
+      <div className="curtain" data-open={lit || undefined} aria-hidden="true"><span className="mark">Obélix</span></div>
+      <b className="progress" aria-hidden="true" data-done={ready || undefined} style={{ transform: `scaleX(${p})` }} />
       <Header />
       <main id="top">
         <section className="hero" data-shot="arrive">
-          <h1><span>Obélix</span></h1>
+          <h1 data-lit={lit || undefined}><span>Obélix</span></h1>
           <div className="hero-foot">
             <p>French cooking on the corner of Huron and Sedgwick, in Chicago’s River North.</p>
             <div className="acts"><Reserve /><span className="open">{open}</span></div>
