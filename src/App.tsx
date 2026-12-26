@@ -183,11 +183,12 @@ export default function App() {
       <main id="top">
         <section className="hero" data-shot="arrive">
           <h1 data-lit={lit || undefined}><span>Obélix</span></h1>
-          <div className="hero-foot">
+          <div className="hero-foot panel">
             <p>French cooking on the corner of Huron and Sedgwick, in Chicago’s River North.</p>
             <div className="acts"><Reserve /><span className="open">{open}</span></div>
           </div>
         </section>
+        <div className="glide" data-shot="over" />
         <div className="glide" data-shot="descend" />
         <div className="glide" data-shot="threshold" />
 

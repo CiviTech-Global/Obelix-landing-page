@@ -1,7 +1,7 @@
 {
   "name": "obelix-landing-page",
   "private": true,
-  "version": "2.0.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --config vite.config.ts",
@@ -9,6 +9,8 @@
     "preview": "vite preview --config vite.config.ts",
     "lint": "eslint src",
     "assets:city": "node scripts/build-city.mjs",
+    "assets:materials": "node scripts/build-materials.mjs",
+    "assets:light": "node scripts/pack-light.mjs",
     "assets:photos": "node scripts/build-photos.mjs"
   },
   "dependencies": {

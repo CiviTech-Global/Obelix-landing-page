@@ -1,6 +1,6 @@
 /**
  * One palette drives both the page (CSS custom properties) and the 3D world (materials, haze, lamps).
- * Each is inspired by the publicly recognisable colours of a famous French house; none is an official specification.
+ * The default comes from the city itself; the other four are inspired by the publicly recognisable colours of famous French houses, and none is an official specification.
  * Preview any of them with ?palette=<id>. Change DEFAULT_PALETTE to change the live site.
  */
 export interface Palette {
@@ -15,6 +15,8 @@ export interface Palette {
 }
 
 export const palettes = {
+  // Chicago on a sunny morning: lake teal, taxi yellow, terrace umbrellas, limestone
+  lakefront: { ink: '#0b2a3c', deep: '#0f5c73', accent: '#ffc52e', onAccent: '#0b2a3c', paper: '#fffaf0', blush: '#ff8a66', metal: '#d9a441', accentOnPaper: '#b93a0a' },
   // Ladurée: celadon, deep salon green, shell pink, gilding
   celadon: { ink: '#0d1713', deep: '#1d3b31', accent: '#b4d3c0', onAccent: '#0d1713', paper: '#f7f8f4', blush: '#e0b1b8', metal: '#c8a566', accentOnPaper: '#2d6150' },
   // Hermès: box orange, saddle brown, chalk
@@ -26,7 +28,7 @@ export const palettes = {
 } satisfies Record<string, Palette>
 
 export type PaletteId = keyof typeof palettes
-export const DEFAULT_PALETTE: PaletteId = 'celadon'
+export const DEFAULT_PALETTE: PaletteId = 'lakefront'
 
 export function activePalette(): Palette {
   const q = new URLSearchParams(location.search).get('palette')
@@ -36,5 +38,5 @@ export function activePalette(): Palette {
 export function applyPalette(p: Palette) {
   const s = document.documentElement.style
   for (const [k, v] of Object.entries(p)) s.setProperty(`--${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`, v)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.ink)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.deep)
 }

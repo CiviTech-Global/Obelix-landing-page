@@ -4,7 +4,7 @@ import { HERO } from './room'
 /** One camera set-up. Every numeric field interpolates between neighbouring shots as the page scrolls. */
 export interface Shot {
   pos: [number, number, number]; look: [number, number, number]; fov: number
-  /** 0 golden hour, 1 night */ night: number
+  /** 0 sunny morning, 0.5 sunset, 1 moonlit night */ night: number
   /** bokeh strength */ aperture: number
   /** upper storeys: 0 lifted off, 1 in place */ tower: number
   /** cloche: 0 down, 1 raised */ lift: number
@@ -16,16 +16,17 @@ const base = { night: 0, aperture: 0, tower: 1, lift: 0, close: 0, beacon: 0, sh
 const { x, z } = HERO
 
 export const SHOTS = {
-  arrive: { ...base, pos: [-292, 100, -62], look: [-428, 50, 250], fov: 49 },
-  descend: { ...base, pos: [17.5, 21, -64], look: [-1, 5, 10], fov: 48, night: 0.02 },
-  threshold: { ...base, pos: [16.4, 2.5, -3.4], look: [-3, 1.9, 6.2], fov: 52, night: 0.03 },
-  room: { ...base, pos: [4.7, 1.62, 3.2], look: [-5.4, 1.42, 7.6], fov: 52, night: 0.04, shift: 0.1 },
-  brothers: { ...base, pos: [-0.6, 1.5, 3.4], look: [-7.6, 1.35, 8.6], fov: 46, night: 0.06, shift: 0.14 },
-  kitchen: { ...base, pos: [-3.6, 1.45, 3.7], look: [3.2, 1.35, 9.9], fov: 46, night: 0.1, shift: -0.14 },
-  table: { ...base, pos: [x + 0.62, 1.2, z - 1.02], look: [x - 0.02, 0.85, z - 0.02], fov: 36, night: 0.3, aperture: 0.85, close: 1, shift: 0.13 },
-  reveal: { ...base, pos: [x + 0.3, 0.985, z - 0.72], look: [x + 0.0, 0.8, z - 0.13], fov: 34, night: 0.52, aperture: 0.6, lift: 1, close: 1, shift: 0.13 },
-  plan: { ...base, pos: [-2, 27, 12], look: [-2, 0, 2.4], fov: 44, night: 0.93, tower: 0, shift: 0.2 },
-  night: { ...base, pos: [104, 104, 142], look: [-12, 26, -14], fov: 40, night: 1, beacon: 1, shift: 0.16 },
+  arrive: { ...base, pos: [1066, 74, 790], look: [600, 44, 800], fov: 56, shift: 0.13 },
+  over: { ...base, pos: [150, 236, 470], look: [10, 0, -60], fov: 50 },
+  descend: { ...base, pos: [17.5, 21, -64], look: [-1, 5, 10], fov: 48, night: 0.01 },
+  threshold: { ...base, pos: [16.4, 2.5, -3.4], look: [-3, 1.9, 6.2], fov: 52, night: 0.02 },
+  room: { ...base, pos: [4.7, 1.62, 3.2], look: [-5.4, 1.42, 7.6], fov: 52, night: 0.03, shift: 0.1 },
+  brothers: { ...base, pos: [-0.6, 1.5, 3.4], look: [-7.6, 1.35, 8.6], fov: 46, night: 0.04, shift: 0.14 },
+  kitchen: { ...base, pos: [-3.6, 1.45, 3.7], look: [3.2, 1.35, 9.9], fov: 46, night: 0.05, shift: -0.14 },
+  table: { ...base, pos: [x + 0.62, 1.2, z - 1.02], look: [x - 0.02, 0.85, z - 0.02], fov: 36, night: 0.06, aperture: 0.85, close: 1, shift: 0.13 },
+  reveal: { ...base, pos: [x + 0.3, 0.985, z - 0.72], look: [x + 0.0, 0.8, z - 0.13], fov: 34, night: 0.08, aperture: 0.6, lift: 1, close: 1, shift: 0.13 },
+  plan: { ...base, pos: [-2, 27, 12], look: [-2, 0, 2.4], fov: 44, night: 0.05, tower: 0, shift: 0.2 },
+  night: { ...base, pos: [-70, 118, -250], look: [90, 44, 300], fov: 46, night: 1, beacon: 1, shift: 0.16 },
 } satisfies Record<string, Shot>
 
 export type ShotId = keyof typeof SHOTS

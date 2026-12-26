@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BAY, NOISE, PANE, ROOM, U, WINDOW_LIGHT, patch, rand, withCol } from './shared'
+import { BAY, NOISE, PANE, ROOM, U, WINDOW_LIGHT, kelvin, patch, rand, withCol } from './shared'
 
 export type Layout = 'seated' | 'family' | 'reception'
 export type Props = Record<string, THREE.BufferGeometry>
@@ -55,12 +55,15 @@ export class Room {
   /** hidden when the camera looks down into the room as a floor plan */
   lid = new THREE.Group()
   hero = new THREE.Group()
+  /** lamps stay in the scene even when the room is hidden: a changing light count would recompile every material */
+  readonly lights = new THREE.Group()
+  private tableLights = new THREE.Group()
   floor!: THREE.Mesh
   readonly floorUniforms = { tReflect: { value: null as THREE.Texture | null }, uReflectM: { value: new THREE.Matrix4() }, uReflectOn: { value: 1 } }
   readonly glass: THREE.ShaderMaterial
   private lamps: THREE.PointLight[] = []
-  private spot = new THREE.SpotLight(0xffc890, 0, 5, 0.62, 0.85, 1.6)
-  private candle = new THREE.PointLight(0xff9a45, 0, 3.2, 1.8)
+  readonly spot = new THREE.SpotLight(kelvin(3000), 0, 6, 0.62, 0.85, 2)
+  private candle = new THREE.PointLight(kelvin(1950), 0, 4, 2)
   private cloche!: THREE.Object3D
   private steamU = { uSteam: { value: 0 } }
   private layouts = layouts()
@@ -83,7 +86,7 @@ export class Room {
         vec4 w=m*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(m)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `uniform samplerCube tEnv; uniform vec3 uSun,uSunColor; uniform float uNight,uTint; varying vec3 vN,vP;
         void main(){ vec3 V=normalize(vP-cameraPosition),n=normalize(vN); if(dot(n,V)>0.) n=-n; float F=.04+.96*pow(clamp(1.+dot(n,V),0.,1.),4.);
-          vec3 R=reflect(V,n); vec3 c=textureCube(tEnv,R).rgb*F*1.5; c+=uSunColor*pow(max(dot(R,uSun),0.),500.)*6.*(1.-uNight);
+          vec3 R=reflect(V,n); vec3 c=textureCube(tEnv,R).rgb*F*1.3; c+=uSunColor*pow(max(dot(R,uSun),0.),500.)*6.*(1.-uNight);
           gl_FragColor=vec4(c,clamp(F*.5+uTint,0.,1.)); }`,
     })
     this.shell(g)
@@ -129,14 +132,14 @@ export class Room {
       vertex: 'vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));',
       color: `{ vec3 e=(.5-abs(vLocal))*vSc; float lo=min(e.x,min(e.y,e.z)), hi=max(e.x,max(e.y,e.z)); float mid=e.x+e.y+e.z-lo-hi;
         float n=fbm(vWPos.xy*14.+vWPos.z*11.); gWear=(1.-smoothstep(0.,.004+.012*n,mid))*smoothstep(.36,.62,n);
-        diffuseColor.rgb=mix(uInk*.7+.012,uMetal*.75,gWear); }`,
+        diffuseColor.rgb=mix(uInk*.7+.012,vec3(.38,.36,.33),gWear*.7); }`,
       surface: 'roughnessFactor=mix(.5,.28,gWear); metalnessFactor=mix(.25,1.,gWear);',
     })
-    const lacquer = patch(new THREE.MeshStandardMaterial({ roughness: 0.3, envMapIntensity: 0.7 }), 'lacquer', {
+    const lacquer = patch(new THREE.MeshPhysicalMaterial({ roughness: 0.4, envMapIntensity: 0.7, clearcoat: 0.85, clearcoatRoughness: 0.06 }), 'lacquer', {
       common: 'varying vec3 vSc2; float gw;', vertex: 'vSc2=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));',
       color: `{ vec3 e=(.5-abs(vLocal))*vSc2; float lo=min(e.x,min(e.y,e.z)), hi=max(e.x,max(e.y,e.z)); float mid=e.x+e.y+e.z-lo-hi;
         float n=fbm(vWPos.xy*9.+vWPos.z*7.); gw=(1.-smoothstep(0.,.003+.01*n,mid))*smoothstep(.42,.66,n);
-        diffuseColor.rgb=uDeep*2.1*(.62+.35*fbm(vec2(vWPos.x+vWPos.z,vWPos.y*.2)*2.)); diffuseColor.rgb=mix(diffuseColor.rgb,uMetal*.6,gw*.8); }`,
+        diffuseColor.rgb=uDeep*1.5*(.62+.35*fbm(vec2(vWPos.x+vWPos.z,vWPos.y*.2)*2.)); diffuseColor.rgb=mix(diffuseColor.rgb,uMetal*.6,gw*.8); }`,
       surface: 'roughnessFactor=mix(.26,.42,vnoise(vWPos.yz*3.))+gw*.1; metalnessFactor=gw*.8;',
     })
     const brass = patch(new THREE.MeshStandardMaterial({ roughness: 0.28, metalness: 1 }), 'brass', { color: 'diffuseColor.rgb=uMetal;', surface: 'roughnessFactor=.22+.2*fbm(vWPos.xy*21.+vWPos.z*17.);' })
@@ -205,15 +208,15 @@ export class Room {
 
   private furniture(P: Props) {
     const g = this.group, o = new THREE.Object3D()
-    const wood = patch(new THREE.MeshStandardMaterial({ roughness: 0.42 }), 'wood', {
+    const wood = patch(new THREE.MeshPhysicalMaterial({ roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.2 }), 'wood', {
       color: `{ float gr=fbm(vec2(vLocal.y*3.,atan(vLocal.x,vLocal.z)*2.)*vec2(1.,3.)+vLocal.xz*24.); vec3 w=mix(vec3(.085,.035,.018),vec3(.20,.085,.04),gr);
         float wear=smoothstep(.25,.75,vCol.g)*smoothstep(.35,.7,fbm(vLocal.xy*30.+vLocal.z*20.)); diffuseColor.rgb=mix(w,vec3(.42,.24,.12),wear*.75); }`,
       surface: 'roughnessFactor=.34+.25*vnoise(vLocal.xy*40.);',
     })
-    const leather = patch(new THREE.MeshStandardMaterial({ roughness: 0.42 }), 'leather', {
+    const leather = patch(new THREE.MeshPhysicalMaterial({ roughness: 0.46, clearcoat: 0.18, clearcoatRoughness: 0.35 }), 'leather', {
       common: 'float lg;',
-      color: `lg=vnoise(vWPos.xy*150.+vWPos.z*130.); float wr=smoothstep(.25,.9,vCol.g)*fbm(vWPos.xy*18.+vWPos.z*9.); diffuseColor.rgb=uDeep*1.9*(1.05+.5*fbm(vWPos.xz*3.))*(.86+.2*lg)+wr*uDeep*.9;`,
-      surface: 'roughnessFactor=.34+.2*lg;',
+      color: `lg=vnoise(vWPos.xy*150.+vWPos.z*130.); float wr=smoothstep(.25,.9,vCol.g)*fbm(vWPos.xy*18.+vWPos.z*9.); diffuseColor.rgb=uDeep*1.45*mix(vec3(1.),photo(vWPos.xy*1.6,7.),.45)*(1.05+.5*fbm(vWPos.xz*3.))*(.86+.2*lg)+wr*uDeep*.9;`,
+      surface: 'roughnessFactor=.34+.2*lg;', normal: 'normal=bump(normal,vec3(1.,0.,0.),vec3(0.,1.,0.),relief(vWPos.xy*1.6+vWPos.z,7.).xy*.55);',
     })
     const linen = patch(new THREE.MeshStandardMaterial({ roughness: 0.92, envMapIntensity: 0.6 }), 'linen', {
       common: 'float fold(vec2 p){ return fbm(p*7.+fbm(p*3.)*1.5); }',
@@ -281,7 +284,7 @@ export class Room {
     put(P.globe, new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uNight; void main(){ gl_FragColor=vec4(vec3(1.,.70,.40)*mix(1.6,4.5,uNight),1.); }' }), lampAt.map(([x, y, z]) => [x, y - 0.03, z, 0]), this.lid).castShadow = false
     this.instCords(lampAt)
     for (const [x, z] of [[-6, -1.5], [2.4, -2.5], [-5.5, 6.2], [3, 6]]) {
-      const l = new THREE.PointLight(0xffb070, 0, 13, 1.7); l.position.set(x, 2.7, z); this.lamps.push(l); g.add(l)
+      const l = new THREE.PointLight(kelvin(2750), 0, 14, 2); l.position.set(x, 2.7, z); this.lamps.push(l); this.lights.add(l)
     }
   }
   private mats!: Record<string, THREE.Material>
@@ -336,7 +339,7 @@ export class Room {
     this.spot.position.set(0.35, 2.5, -0.7); this.spot.target.position.set(0, TOP, -0.08)
     this.spot.castShadow = true; this.spot.shadow.mapSize.set(1024, 1024); this.spot.shadow.radius = 7; this.spot.shadow.bias = -0.0006; this.spot.shadow.camera.near = 0.5
     this.candle.position.set(0.17, TOP + 0.21, 0.13)
-    this.hero.add(this.spot, this.spot.target, this.candle)
+    this.spot.shadow.autoUpdate = false; this.tableLights.add(this.spot, this.spot.target, this.candle); this.lights.add(this.tableLights)
     this.group.add(this.hero)
   }
 
@@ -383,7 +386,7 @@ export class Room {
       })
       s.mesh.instanceMatrix.needsUpdate = true
     }
-    this.hero.position.set(now[0].x, 0, now[0].z)
+    this.hero.position.set(now[0].x, 0, now[0].z); this.tableLights.position.copy(this.hero.position)
   }
 
   /** @param lift 0..1 cloche  @param close 0..1 camera is at the hero table */
@@ -394,7 +397,8 @@ export class Room {
     this.cloche.rotation.z = -0.5 * e; this.cloche.rotation.x = 0.15 * e
     this.cloche.visible = lift < 0.995
     this.steamU.uSteam.value = THREE.MathUtils.smoothstep(lift, 0.08, 0.5) * (1 - THREE.MathUtils.smoothstep(lift, 0.95, 1) * 0.55)
-    const flick = 0.9 + 0.1 * Math.sin(t * 11.3) * Math.sin(t * 7.1 + 1)
+    // 1/f flicker: a slow wander with faster, smaller tremors on top
+    const flick = 0.92 + 0.06 * Math.sin(t * 1.7 + Math.sin(t * 0.9)) + 0.04 * Math.sin(t * 5.3 + 2 * Math.sin(t * 2.1)) + 0.025 * Math.sin(t * 13.7 + 3 * Math.sin(t * 4.7))
     for (const l of this.lamps) l.intensity = THREE.MathUtils.lerp(5, 30, night)
     this.spot.intensity = close * THREE.MathUtils.lerp(3, 11, night)
     this.candle.intensity = THREE.MathUtils.lerp(0.25, 0.75, night) * flick
